@@ -1,0 +1,31 @@
+name: Build Windows exe
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      V: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot and export templates
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$V
+          wget -q $base/Godot_v${V}_linux.x86_64.zip $base/Godot_v${V}_export_templates.tpz
+          unzip -q Godot_v${V}_linux.x86_64.zip
+          mv Godot_v${V}_linux.x86_64 /usr/local/bin/godot
+          T=~/.local/share/godot/export_templates/4.8.stable
+          mkdir -p $T
+          unzip -q -j Godot_v${V}_export_templates.tpz -d $T
+          rm *.zip *.tpz
+      - name: Download CC0 models
+        run: python3 fetch_models.py
+      - name: Export
+        run: |
+          mkdir -p build
+          godot --headless --import
+          godot --headless --export-release "Windows Desktop" build/Station.exe
+          test -f build/Station.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Station2049-windows
+          path: build/
